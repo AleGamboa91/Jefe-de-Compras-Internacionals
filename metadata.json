@@ -1,0 +1,6 @@
+{
+  "name": "PROMETEO — Auditoría de Talento",
+  "description": "Plataforma ejecutiva de auditoría comparativa y criterios de evaluación técnica (STAR, Dictamen y Calificación) para candidatos a Administrador en Sitio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

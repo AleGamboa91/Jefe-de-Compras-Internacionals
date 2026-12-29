@@ -1,0 +1,1052 @@
+import React, { useState } from 'react';
+import { 
+  AlertCircle, 
+  FileText, 
+  Award, 
+  ShieldAlert, 
+  ClipboardList, 
+  Activity,
+  Calendar,
+  X,
+  Mail,
+  Send,
+  CheckCircle2,
+  MailCheck,
+  CalendarCheck,
+  LogOut,
+  Monitor,
+  LayoutGrid,
+  Info,
+  Target,
+  Scale,
+  Layers,
+  Check
+} from 'lucide-react';
+import { 
+  candidates, 
+  type Candidate, 
+  DICTAMEN_INFO, 
+  CALIFICACION_INFO,
+  METODOLOGIA_COMPETENCIAS_INFO 
+} from './data';
+import { ComparativeDashboard } from './components/ComparativeDashboard';
+
+export default function App() {
+  const [activeCandidateId, setActiveCandidateId] = useState<string>(candidates[0]?.id || '');
+  const [activeTab, setActiveTab] = useState('fortalezas');
+  const [view, setView] = useState<'dashboard' | 'detail'>('dashboard');
+  const [showCriteriaModal, setShowCriteriaModal] = useState(false);
+  const [criteriaTab, setCriteriaTab] = useState<'competencias' | 'dictamen' | 'calificacion' | 'todos'>('competencias');
+
+  const getDictamenBadge = (dictamen: string) => {
+    switch (dictamen) {
+      case 'CUMPLE':
+        return {
+          classes: 'bg-emerald-50 text-emerald-800 border-emerald-300',
+          emoji: '🟢'
+        };
+      case 'CUMPLE CON BRECHAS SUBSANABLES':
+        return {
+          classes: 'bg-amber-50 text-amber-800 border-amber-300',
+          emoji: '🟡'
+        };
+      case 'CUMPLIMIENTO PARCIAL / REQUIERE VALIDACIÓN':
+        return {
+          classes: 'bg-orange-50 text-orange-800 border-orange-300',
+          emoji: '🟠'
+        };
+      case 'NO CUMPLE':
+      default:
+        return {
+          classes: 'bg-red-50 text-red-800 border-red-300',
+          emoji: '🔴'
+        };
+    }
+  };
+
+  const getCalificacionBadge = (calificacion: string) => {
+    switch (calificacion) {
+      case 'ALTA':
+        return {
+          classes: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+          emoji: '🟢'
+        };
+      case 'MEDIA':
+        return {
+          classes: 'bg-amber-100 text-amber-800 border-amber-300',
+          emoji: '🟡'
+        };
+      case 'BAJA':
+      default:
+        return {
+          classes: 'bg-red-100 text-red-800 border-red-300',
+          emoji: '🔴'
+        };
+    }
+  };
+
+  const handleSelectCandidate = (candidateId: string, tab?: string) => {
+    setActiveCandidateId(candidateId);
+    setView('detail');
+    
+    // Always find fresh active candidate data
+    const newCandidate = candidates.find(c => c.id === candidateId);
+    if (!newCandidate) return;
+
+    if (tab && tab !== 'star') {
+      setActiveTab(tab);
+    } else if (activeTab === 'cmms' && !newCandidate.cmms) {
+      setActiveTab('fortalezas');
+    } else if (activeTab === 'star') {
+      setActiveTab('fortalezas');
+    }
+  };
+
+  const db = candidates.find(c => c.id === activeCandidateId) as Candidate | undefined;
+
+  const getFormattedDate = (dateString: string) => {
+    if (!dateString) return '[Fecha]';
+    const dateObj = new Date(dateString + 'T00:00:00'); 
+    return dateObj.toLocaleDateString('es-MX', { 
+      weekday: 'long', 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
+    });
+  };
+
+  return (
+    <div className="flex flex-col h-screen bg-[#F3F4F6] text-gray-900 font-sans antialiased overflow-hidden">
+      
+      {/* HEADER EJECUTIVO */}
+      <header className="bg-white border-b border-gray-200 px-6 py-4 flex justify-between items-center z-10 shrink-0 shadow-lg">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#D4AF37] via-zinc-500 to-gray-50 p-[1.5px] flex items-center justify-center">
+            <div className="w-full h-full bg-white rounded-md flex items-center justify-center">
+              <span className="font-extrabold text-[#D4AF37] text-base tracking-wider font-serif">P</span>
+            </div>
+          </div>
+          <div>
+            <h1 className="font-bold text-sm tracking-tight text-[#1F2937] flex items-center gap-2">
+              PROMETEO{' '}
+              <span className="text-[9px] bg-gray-100 text-[#D4AF37] px-2 py-0.5 rounded-full font-medium border border-gray-300 hidden sm:inline-block">
+                AUDITORÍA DE TALENTO
+              </span>
+            </h1>
+            <p className="text-[11px] text-gray-600">Energía / Administración y Finanzas</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 sm:gap-6">
+          <button 
+            onClick={() => setShowCriteriaModal(true)}
+            className="px-2.5 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-xs font-bold border border-gray-300 flex items-center gap-1.5 transition-colors cursor-pointer"
+            title="Ver Criterios de Evaluación"
+          >
+            <Info className="w-3.5 h-3.5 text-[#D4AF37]" />
+            <span className="hidden sm:inline">Criterios de Evaluación</span>
+          </button>
+          <div className="text-right hidden sm:block">
+            <span className="text-[10px] text-gray-600 uppercase tracking-wider block">Puesto Vacante</span>
+            <span className="text-xs font-semibold text-[#1F2937]">Administrador en Sitio</span>
+          </div>
+          <div className="h-8 w-[1.5px] bg-gray-100 hidden sm:block"></div>
+          <div className="text-right hidden sm:block">
+            <span className="text-[10px] text-gray-600 uppercase tracking-wider block">Última Actualización</span>
+            <span className="text-xs font-bold text-[#D4AF37]">Diciembre 2026</span>
+          </div>
+        </div>
+      </header>
+
+      {/* CONTENEDOR PRINCIPAL */}
+      {view === 'dashboard' ? (
+        <main className="flex-1 overflow-y-auto w-full custom-scrollbar">
+          <ComparativeDashboard candidates={candidates} onSelect={handleSelectCandidate} />
+        </main>
+      ) : !db ? (
+        <main className="flex-1 p-8 flex flex-col items-center justify-center bg-[#F3F4F6]">
+          <div className="w-16 h-16 rounded-full bg-gray-200 flex items-center justify-center mb-4">
+            <AlertCircle className="w-8 h-8 text-gray-400" />
+          </div>
+          <p className="text-gray-500 font-semibold uppercase tracking-widest text-sm">Agrega candidatos al archivo data.ts</p>
+        </main>
+      ) : (
+        <main className="flex-1 w-full min-w-0 flex flex-col md:flex-row min-h-0 overflow-hidden relative">
+          
+          {/* BARRA LATERAL IZQUIERDA: TARJETAS DE CANDIDATOS */}
+          <section className="w-full md:w-[320px] lg:w-[360px] xl:w-[400px] md:h-full bg-white border-b md:border-b-0 md:border-r border-gray-200 flex flex-col p-5 shrink-0 overflow-y-auto gap-5 z-20 max-h-[35vh] md:max-h-none custom-scrollbar">
+            <div>
+              <span className="text-[10px] text-[#D4AF37] font-bold uppercase tracking-widest block mb-1">
+                AUDITORÍA GRUPAL
+              </span>
+              <div className="flex justify-between items-center">
+                <h2 className="text-lg font-bold text-[#1F2937] tracking-tight">Evaluación Comparativa</h2>
+                <button 
+                  onClick={() => setView('dashboard')}
+                  className="text-xs font-bold text-gray-500 hover:text-[#D4AF37] flex items-center gap-1 transition-colors cursor-pointer"
+                >
+                  <LayoutGrid className="w-4 h-4" /> Ver Cards
+                </button>
+              </div>
+            <p className="text-xs text-gray-600 mt-1">
+              Haga clic en un candidato para activarlo, o use sus accesos rápidos para ir directo a la sección deseada.
+            </p>
+          </div>
+
+          {/* TARJETAS RENDERIZADAS DINÁMICAMENTE */}
+          {candidates.map((candidate) => {
+            const isActive = activeCandidateId === candidate.id;
+            
+            // Map theme strictly to fully realized tailwind classes
+            let themeStyles = {
+              text: 'text-[#D4AF37]',
+              bgLight: 'bg-[#D4AF37]/10',
+              borderLight: 'border-[#D4AF37]/20',
+              border: 'border-[#D4AF37]/40',
+              shadow: 'shadow-[0_0_15px_rgba(212,175,55,0.08)]',
+              bgIndicator: 'bg-[#D4AF37]'
+            };
+
+            if (candidate.theme === 'danger' || candidate.theme === 'rose') {
+              themeStyles = {
+                text: 'text-red-600',
+                bgLight: 'bg-red-600/10',
+                borderLight: 'border-red-600/20',
+                border: 'border-red-600/40',
+                shadow: 'shadow-[0_0_15px_rgba(239,68,68,0.08)]',
+                bgIndicator: 'bg-red-500'
+              };
+            } else if (candidate.theme === 'amber') {
+              themeStyles = {
+                text: 'text-amber-600',
+                bgLight: 'bg-amber-600/10',
+                borderLight: 'border-amber-600/20',
+                border: 'border-amber-600/40',
+                shadow: 'shadow-[0_0_15px_rgba(217,119,6,0.08)]',
+                bgIndicator: 'bg-amber-500'
+              };
+            } else if (candidate.theme === 'emerald') {
+              themeStyles = {
+                text: 'text-emerald-700',
+                bgLight: 'bg-emerald-700/10',
+                borderLight: 'border-emerald-700/20',
+                border: 'border-emerald-700/40',
+                shadow: 'shadow-[0_0_15px_rgba(4,120,87,0.08)]',
+                bgIndicator: 'bg-emerald-600'
+              };
+            }
+
+            // TABS DINÁMICOS
+            const tabs = [
+              { key: 'fortalezas', label: 'Fortalezas Match' },
+              { key: 'fit', label: 'Fit Técnico' },
+              { key: 'cumplimiento', label: 'Cumplimiento' },
+            ];
+            if (candidate.cmms) {
+              tabs.push({ key: 'cmms', label: 'Validación CMMS' });
+            }
+
+            return (
+              <div
+                key={candidate.id}
+                onClick={() => handleSelectCandidate(candidate.id)}
+                className={`p-3 rounded-xl border transition-all duration-300 cursor-pointer relative shrink-0 ${
+                  isActive
+                    ? `bg-[#E5E7EB] ${themeStyles.border} ${themeStyles.shadow}`
+                    : 'bg-[#F3F4F6] border-gray-200 hover:border-gray-300'
+                }`}
+              >
+                <div className="flex justify-between items-start gap-1.5 mb-2.5">
+                  <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded border inline-flex items-center gap-1 leading-none uppercase truncate max-w-[62%] ${getDictamenBadge(candidate.dictamen || candidate.badge || '').classes}`}>
+                    <span className="text-[9px] shrink-0">{getDictamenBadge(candidate.dictamen || candidate.badge || '').emoji}</span>
+                    <span className="truncate">{candidate.dictamen || candidate.badge}</span>
+                  </span>
+                  <span className={`text-[8px] font-extrabold px-1.5 py-0.5 rounded border inline-flex items-center gap-1 leading-none uppercase shrink-0 ${getCalificacionBadge(candidate.calificacion || candidate.score || '').classes}`}>
+                    <span className="text-[9px] shrink-0">{getCalificacionBadge(candidate.calificacion || candidate.score || '').emoji}</span>
+                    <span>{candidate.calificacion || candidate.score}</span>
+                  </span>
+                </div>
+                <div className="flex gap-2.5 items-center">
+                  {candidate.avatar ? (
+                    <div className="relative shrink-0 z-10 hover:z-50">
+                      <img 
+                        src={candidate.avatar} 
+                        alt={candidate.name} 
+                        title={`Foto de ${candidate.name}`}
+                        className="w-10 h-10 rounded-full border-2 border-white shadow-sm object-cover aspect-square shrink-0 transition-all duration-300 ease-out hover:scale-[3] hover:shadow-2xl hover:ring-4 hover:ring-blue-500/30 hover:border-white relative origin-left cursor-zoom-in" 
+                      />
+                    </div>
+                  ) : (
+                    <div className="w-10 h-10 rounded-full border border-gray-300 bg-gray-200 shrink-0 aspect-square"></div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-bold text-[#1F2937] text-[13px] leading-tight flex items-center flex-wrap gap-x-1">
+                      <span className="truncate">{candidate.name}</span>
+                      {candidate.age && <span className="text-[10px] text-gray-400 font-normal whitespace-nowrap shrink-0">({candidate.age})</span>}
+                    </h3>
+                    <p className="text-[11px] text-gray-600 mt-0.5 truncate">{candidate.title}</p>
+                    <p className="text-[10px] text-gray-500 mt-0.5 truncate">{candidate.school}</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 mt-3 pt-3 border-t border-gray-200">
+                  {tabs.map((tab) => (
+                    <button
+                      key={tab.key}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleSelectCandidate(candidate.id, tab.key);
+                      }}
+                      className={`py-2 px-2.5 hover:bg-gray-100 border border-gray-300 text-[10px] font-semibold rounded-lg transition-all text-left flex items-center gap-1.5 ${
+                        isActive && activeTab === tab.key
+                          ? `bg-gray-100 text-[#1F2937] ${themeStyles.border}`
+                          : 'bg-white/50 text-gray-600 hover:text-[#1F2937]'
+                      }`}
+                    >
+                      <span className={`w-1 h-1 rounded-full shrink-0 ${isActive && activeTab === tab.key ? themeStyles.bgIndicator : 'bg-zinc-500'}`}></span> <span className="truncate">{tab.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
+
+          {/* PIE DE LA BARRA LATERAL */} 
+          <div className="mt-auto pt-6 text-center space-y-2 hidden lg:block">
+            <div className="inline-flex items-center gap-2 bg-[#F3F4F6] border border-gray-200 rounded-lg p-3 text-left w-full">
+              <div className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse shrink-0"></div>
+              <p className="text-[10px] text-gray-600 leading-normal text-justify">
+                Bajo Protocolo de Evidencia Líquida. Toda información ha sido cruzada directamente con los entregables de los candidatos.
+              </p>
+            </div>
+            <div className="inline-flex items-center gap-2 bg-white border border-gray-200/80 rounded-lg p-3 text-left w-full">
+              <AlertCircle className="w-3.5 h-3.5 text-[#D4AF37] shrink-0" />
+              <p className="text-[9px] font-medium text-gray-600 leading-normal text-justify">
+                Herramienta de soporte analítico basada en evidencia documental. La decisión final corresponde al líder solicitante.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ÁREA DE TRABAJO DERECHA (PANELES DINÁMICOS) */}
+        <section className="flex-1 flex flex-col bg-[#F3F4F6] overflow-y-auto pb-4 custom-scrollbar relative overflow-x-hidden min-w-0">
+          
+          {/* ENCABEZADO DE EXPEDIENTE DEL CANDIDATO SELECCIONADO */}
+          <div className="p-3 md:p-4 border-b border-gray-200 bg-gradient-to-b from-white to-gray-50 shrink-0 sticky top-0 z-10">
+            <div className="flex flex-wrap lg:flex-nowrap justify-between items-center gap-3 w-full">
+              <div className="flex items-center gap-3 flex-1 min-w-0">
+                {db.avatar && (
+                  <div className="shrink-0 relative group z-20 hover:z-[100]">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-2 border-white shadow-md transition-all duration-300 group-hover:scale-[2.8] group-hover:shadow-2xl group-hover:ring-4 group-hover:ring-blue-500/30 origin-left cursor-zoom-in overflow-hidden">
+                      <img 
+                        src={db.avatar} 
+                        alt={db.name} 
+                        title={`Foto de ${db.name}`}
+                        className="w-full h-full object-cover aspect-square"
+                      />
+                    </div>
+                  </div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                    <span className="text-[9px] font-bold tracking-widest text-[#D4AF37] uppercase">
+                      VISTA DETALLADA DEL EXPEDIENTE
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 mb-0.5 flex-wrap">
+                    <h2 className="text-base sm:text-lg md:text-xl font-extrabold text-[#1F2937] tracking-tight flex items-center flex-wrap gap-x-2">
+                      <span className="truncate">{db.name}</span>
+                      {db.age && <span className="text-sm md:text-base font-normal text-gray-400 whitespace-nowrap">({db.age})</span>}
+                    </h2>
+                    <span className="text-[9px] bg-[#D4AF37]/10 text-[#D4AF37] px-2 py-0.5 rounded-full font-semibold border border-[#D4AF37]/20 uppercase shrink-0">
+                      {db.title}
+                    </span>
+                    {db.salarioActual && (
+                      <span className="text-[10px] bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-full font-semibold border border-emerald-200 shrink-0 inline-flex items-center gap-1">
+                        <span className="text-gray-500 font-normal">Sueldo:</span>
+                        <strong>{db.salarioActual}</strong>
+                        <span className="text-emerald-400">•</span>
+                        <span className="text-gray-500 font-normal">Expectativa:</span>
+                        <strong className="text-emerald-700">{db.expectativaSalarial}</strong>
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[10px] sm:text-[11px] text-gray-600 italic border-l-2 border-[#D4AF37] pl-2 leading-tight max-w-none xl:max-w-3xl hidden sm:block truncate">
+                    {db.sub}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2 w-full lg:w-auto shrink-0 overflow-x-auto pb-1 lg:pb-0">
+                {db.cv && (
+                  <a 
+                    href={db.cv}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="bg-gray-100 text-[#1F2937] font-bold text-[9px] px-2.5 py-1.5 rounded-lg flex items-center justify-center gap-1 hover:bg-gray-200 transition-colors shadow-sm shrink-0 border border-gray-300"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    VER CV
+                  </a>
+                )}
+                <div className="flex items-center gap-2.5 shrink-0 bg-white border border-gray-200 p-1.5 px-2.5 rounded-lg shadow-sm">
+                  <div className="text-left whitespace-nowrap">
+                    <div className="flex items-center gap-1 mb-0.5">
+                      <span className="text-[8px] text-gray-500 uppercase font-bold leading-none">DICTAMEN</span>
+                      <button 
+                        onClick={() => setShowCriteriaModal(true)} 
+                        title="Ver Criterios de Dictamen"
+                        className="text-gray-400 hover:text-[#D4AF37] transition-colors"
+                      >
+                        <Info className="w-2.5 h-2.5" />
+                      </button>
+                    </div>
+                    <span className={`text-[9px] font-bold px-2 py-0.5 rounded border inline-flex items-center gap-1 uppercase leading-none ${getDictamenBadge(db.dictamen || db.status || '').classes}`}>
+                      <span>{getDictamenBadge(db.dictamen || db.status || '').emoji}</span>
+                      {db.dictamen || db.status}
+                    </span>
+                  </div>
+                  <div className="w-[1px] h-6 bg-gray-200 shrink-0"></div>
+                  <div className="text-right whitespace-nowrap">
+                    <span className="text-[8px] text-gray-500 block uppercase font-bold leading-none mb-0.5">CALIFICACIÓN</span>
+                    <span className={`text-[9px] sm:text-[10px] font-extrabold px-2 py-0.5 rounded border inline-flex items-center gap-1 uppercase leading-none ${getCalificacionBadge(db.calificacion || db.score || '').classes}`}>
+                      <span>{getCalificacionBadge(db.calificacion || db.score || '').emoji}</span>
+                      {db.calificacion || db.score}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* PESTAÑA NAVEGACIÓN */}
+            <div className={`grid grid-cols-2 gap-1.5 mt-3 overflow-x-auto pb-0.5 ${db.cmms ? 'sm:grid-cols-4' : 'sm:grid-cols-3'}`}>
+              {[ 
+                { key: 'fortalezas', label: 'Fortalezas Match' }, 
+                { key: 'fit', label: 'Fit Técnico' }, 
+                { key: 'cumplimiento', label: 'Cumplimiento' }, 
+              ].concat(db.cmms ? [{ key: 'cmms', label: 'Validación CMMS' }] : [])
+               .map((tab) => (
+                <button
+                  key={tab.key}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`py-2 px-3 sm:py-2.5 sm:px-4 rounded-lg font-bold text-[10px] sm:text-[11px] uppercase tracking-wider border transition-all duration-300 flex items-center justify-center gap-1.5 sm:gap-2 whitespace-nowrap cursor-pointer ${
+                    activeTab === tab.key
+                      ? 'bg-[#D4AF37] text-black border-[#D4AF37] shadow-[0_3px_12px_rgba(212,175,55,0.18)]'
+                      : 'bg-white text-gray-600 border-gray-200 hover:border-gray-400 hover:text-[#1F2937]'
+                  }`}
+                >
+                  {tab.key === 'fortalezas' && <Award className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />}
+                  {tab.key === 'fit' && <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />}
+                  {tab.key === 'cumplimiento' && <ClipboardList className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />}
+                  {tab.key === 'cmms' && <Monitor className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />}
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* CONTENIDOS DINÁMICOS DEL ESPACIO DE TRABAJO */}
+          <div className="p-4 md:p-5 flex-1 space-y-4">
+            
+            {/* PESTAÑA 1: FORTALEZAS DE MATCH */}
+            {activeTab === 'fortalezas' && (
+              <div className="space-y-6 animate-[fadeIn_300ms_ease-out]">
+                <div>
+                  <h3 className="text-sm font-bold text-[#1F2937] uppercase tracking-widest flex items-center gap-2">
+                    <Award className="text-[#D4AF37] w-4 h-4" />
+                    Fortalezas de Competencias Técnicas Evaluadas
+                  </h3>
+                  <p className="text-xs text-gray-600 mt-1">
+                    Cotejo directo entre las competencias explícitas del perfil y la trayectoria comprobada en documentos de soporte.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 2xl:grid-cols-2 gap-4">
+                  {db.fortalezas.map((f, i) => (
+                    <div
+                      key={i}
+                      className="bg-white border border-gray-200 rounded-xl p-5 hover:border-gray-300 transition-all duration-300 flex flex-col justify-between shadow-sm"
+                    >
+                      <div>
+                        <div className="flex justify-between items-start gap-2 mb-2">
+                          <h4 className="font-bold text-[#1F2937] text-sm uppercase tracking-wide">{f.req}</h4>
+                          <span className="text-[10px] text-gray-500 font-mono mt-0.5">ID: F-{i+1}</span>
+                        </div>
+                        
+                        <div className="text-[11px] text-gray-500 uppercase tracking-wider mb-4 pb-3 border-b border-gray-100">
+                          Nivel de dominio: <strong className="text-[#D4AF37] font-bold">{f.level}</strong>
+                        </div>
+
+                        {f.analysis && (
+                          <div className="text-[13px] text-gray-700 leading-relaxed font-sans mb-5 whitespace-pre-line text-justify">
+                            {f.analysis}
+                          </div>
+                        )}
+
+                        <div className="p-3.5 rounded-lg bg-gray-50 border border-gray-100 text-xs text-gray-600 leading-relaxed font-sans italic relative text-justify">
+                          <span className="text-[9px] text-gray-400 font-semibold block mb-1.5 uppercase tracking-wider not-italic flex items-center gap-1.5">
+                            <span className="w-1 h-1 rounded-full bg-gray-400"></span>
+                            Evidencia textual del perfil
+                          </span>
+                          "{f.ev}"
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                {db.areas && db.areas.length > 0 && (
+                  <div className="mt-8 pt-6 border-t border-gray-200">
+                    <h3 className="text-sm font-bold text-amber-600 uppercase tracking-widest flex items-center gap-2 mb-1">
+                      <ShieldAlert className="text-amber-500 w-4 h-4" />
+                      Áreas de Oportunidad y Riesgos Técnicos
+                    </h3>
+                    <p className="text-xs text-gray-600 mb-4">
+                      Brechas detectadas, faltas de experiencia específica o riesgos operativos identificados durante la evaluación.
+                    </p>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {db.areas.map((area, index) => (
+                        <div key={index} className="bg-amber-50/50 border border-amber-200/50 rounded-xl p-4 sm:p-5 shadow-sm">
+                          <h4 className="font-bold text-[#1F2937] text-xs uppercase tracking-wide mb-2 flex items-start gap-2 leading-snug">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 mt-1 shrink-0"></span>
+                            {area.title}
+                          </h4>
+                          <p className="text-xs text-gray-600 leading-relaxed pl-3.5 text-justify">
+                            {area.desc}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+              </div>
+            )}
+
+            {/* PESTAÑA 2: FIT TÉCNICO */}
+            {activeTab === 'fit' && (
+              <div className="space-y-6 animate-[fadeIn_300ms_ease-out]">
+                <div>
+                  <h3 className="text-sm font-bold text-[#1F2937] uppercase tracking-widest flex items-center gap-2">
+                    <Activity className="text-[#D4AF37] w-4 h-4" />
+                    Análisis de Integración y Viabilidad Operativa
+                  </h3>
+                  <p className="text-xs text-gray-600 mt-1">
+                    Evaluación cualitativa de habilidades, nivel de adaptabilidad y tracción.
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4">
+                  {db.fit.map((item, index) => (
+                    <div
+                      key={index}
+                      className="bg-white border border-gray-200 rounded-xl p-5 flex flex-col justify-between hover:border-gray-300 transition-all duration-300 shadow-sm"
+                    >
+                      <div className="space-y-4">
+                        <div className="flex justify-between items-center text-xs">
+                          <span className="font-bold text-[#D4AF37] uppercase tracking-wider">{item.label}</span>
+                          <span className="font-bold text-[#1F2937] bg-gray-100 px-2 py-0.5 rounded text-[10px]">{item.score}</span>
+                        </div>
+                        <div className="w-full bg-[#F3F4F6] rounded-full h-1.5 border border-gray-200 overflow-hidden">
+                          <div 
+                            className="bg-[#D4AF37] h-full rounded-full transition-all duration-500" 
+                            style={{ width: item.score === "Excede" || item.score === "100%" ? '100%' : '80%' }}
+                          ></div>
+                        </div>
+                        <p className="text-xs text-gray-600 leading-relaxed font-sans text-justify">{item.desc}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* PESTAÑA 3: CUMPLIMIENTO */}
+            {activeTab === 'cumplimiento' && (
+              <div className="space-y-6 animate-[fadeIn_300ms_ease-out]">
+                <div>
+                  <h3 className="text-sm font-bold text-[#1F2937] uppercase tracking-widest flex items-center gap-2">
+                    <ClipboardList className="text-[#D4AF37] w-4 h-4" />
+                    Tabla de Cumplimiento de Perfil Ponderada
+                  </h3>
+                  <p className="text-xs text-gray-600 mt-1">
+                    Scorecard corporativo desglosado detallando ponderaciones y créditos condicionados a validaciones físicas.
+                  </p>
+                </div>
+                <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="border-b border-gray-200 bg-gray-50 font-bold text-[#D4AF37] uppercase tracking-wider">
+                          <th className="p-4">Rubro</th>
+                          <th className="p-4">Requisito Oficial del Puesto</th>
+                          <th className="p-4 text-right">Evaluación</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-gray-200 text-gray-700">
+                        {db.scorecard && db.scorecard
+                          .filter(row => !row.r.toLowerCase().includes('curso'))
+                          .map((row, index) => (
+                          <React.Fragment key={index}>
+                            <tr className="hover:bg-gray-50/60 transition-colors">
+                              <td className="p-4 font-semibold text-[#1F2937]">{row.r}</td>
+                              <td className="p-4 text-gray-600">{row.req}</td>
+                              <td className={`p-4 text-right font-extrabold uppercase text-[10px] sm:text-xs ${
+                                ['Cumple', 'Excede', 'Acreditado', 'Sobresaliente'].includes(row.ob) 
+                                  ? 'text-emerald-600' 
+                                  : row.ob === 'Cumple Parcialmente' || (typeof row.ob === 'string' && (row.ob.includes('Parcial') || row.ob.includes('Subsanable')))
+                                  ? 'text-amber-600' 
+                                  : 'text-red-600'
+                              }`}>
+                                {row.ob}
+                              </td>
+                            </tr>
+                            {row.subItems && row.subItems.length > 0 && (
+                              <tr className="bg-gray-50/40">
+                                <td colSpan={3} className="p-0 border-t border-gray-100">
+                                  <div className="pl-4 pr-4 py-3 border-l-2 border-[#D4AF37] ml-4 my-2 rounded-r-lg bg-gray-50">
+                                    <h5 className="text-[10px] font-bold text-[#D4AF37] uppercase tracking-wider mb-2">Desglose Referencial:</h5>
+                                    <table className="w-full text-xs text-gray-600 border-collapse">
+                                      <tbody>
+                                        {row.subItems.map((sub, subIdx) => {
+                                          const subName = sub.name || sub.text || 'Requisito';
+                                          const subStatus = sub.status || sub.val || '';
+                                          const subOb = sub.ob || sub.val || 'Cumple';
+                                          const isPositive = ['Cumple', 'Excede', 'Acreditado', 'Superado', 'Cumple Parcialmente', 'Sobresaliente'].includes(subOb) || 
+                                            (typeof subOb === 'string' && (subOb.startsWith('Supera') || subOb.startsWith('Match') || subOb.startsWith('Competente') || subOb.startsWith('Acreditado')));
+                                          const isPartial = subOb === 'Cumple Parcialmente' || (typeof subOb === 'string' && subOb.includes('Parcial'));
+                                          return (
+                                            <tr key={subIdx} className="border-b border-gray-200/40 last:border-0 hover:bg-white/80 transition-colors">
+                                              <td className="py-2 pl-2 flex items-center gap-2">
+                                                {isPositive ? (isPartial ? <AlertCircle className="w-3.5 h-3.5 text-amber-500 shrink-0" /> : <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />) : <ShieldAlert className="w-3.5 h-3.5 text-red-500 shrink-0" />}
+                                                <span className={`font-medium ${isPositive ? 'text-gray-800' : 'text-gray-600'}`}>{subName}</span>
+                                              </td>
+                                              <td className="py-2 px-2 text-[10px] text-gray-500 italic hidden sm:table-cell">{subStatus}</td>
+                                              <td className={`py-2 text-right font-bold w-28 whitespace-nowrap uppercase text-[9px] ${isPositive ? (isPartial ? 'text-amber-600' : 'text-emerald-700') : 'text-red-600'}`}>
+                                                {subOb}
+                                              </td>
+                                            </tr>
+                                          );
+                                        })}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </td>
+                              </tr>
+                            )}
+                          </React.Fragment>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* PESTAÑA: VALIDACIÓN CMMS */}
+            {activeTab === 'cmms' && db.cmms && (
+              <div className="space-y-6 animate-[fadeIn_300ms_ease-out]">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm font-bold text-[#1F2937] uppercase tracking-widest flex items-center gap-2">
+                      <Monitor className="text-[#D4AF37] w-4 h-4" />
+                      VALIDACIÓN DE COMPETENCIAS CMMS
+                    </h3>
+                    <p className="text-xs text-gray-500 mt-2 leading-relaxed">
+                      Evaluación técnica sobre el dominio e implementación de sistemas informáticos para la gestión de mantenimiento naval.
+                    </p>
+                  </div>
+                  {db.cmms.interviewUrl && (
+                    <a
+                      href={db.cmms.interviewUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="bg-[#D4AF37]/10 hover:bg-[#D4AF37]/20 text-[#D4AF37] font-bold text-xs px-3 py-1.5 rounded-lg border border-[#D4AF37]/30 flex items-center gap-1.5 self-start sm:self-auto transition-colors"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      Ver Documento Técnico (PDF)
+                    </a>
+                  )}
+                </div>
+                
+                {db.cmms.items && db.cmms.items.length > 0 && (
+                  <div className="space-y-4">
+                    {db.cmms.items.map((item, idx) => (
+                      <div key={idx} className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                        <div className="bg-[#F3F4F6] border-b border-gray-200 p-4">
+                          <h4 className="text-xs font-bold text-[#1F2937] uppercase tracking-wider">{item.title}</h4>
+                          <p className="text-xs text-gray-600 mt-1">{item.desc}</p>
+                        </div>
+                        {item.subItems && item.subItems.length > 0 && (
+                          <div className="p-4 grid grid-cols-1 md:grid-cols-3 gap-4">
+                            {item.subItems.map((sub, i) => (
+                              <div key={i} className="space-y-2">
+                                <span className="text-[10px] font-bold text-[#D4AF37] uppercase tracking-wider block">{sub.label}</span>
+                                <p className="text-xs text-gray-700 leading-relaxed font-sans">{sub.text}</p>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {db.cmms.conclusion && (
+                  <div className={`border rounded-xl p-5 relative overflow-hidden shadow-sm ${
+                    db.cmms.conclusion.dictamen.includes('RIESGO') 
+                      ? 'border-amber-500/30 bg-amber-50/50 text-amber-900' 
+                      : 'border-emerald-500/30 bg-emerald-50/50 text-emerald-950'
+                  }`}>
+                    <div className="flex items-start gap-4">
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 border ${
+                        db.cmms.conclusion.dictamen.includes('RIESGO')
+                          ? 'bg-amber-100 text-amber-600 border-amber-200'
+                          : 'bg-emerald-100 text-emerald-600 border-emerald-200'
+                      }`}>
+                        <CheckCircle2 className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <h4 className={`text-xs font-bold uppercase tracking-wider mb-2 ${
+                          db.cmms.conclusion.dictamen.includes('RIESGO') ? 'text-amber-800' : 'text-emerald-800'
+                        }`}>
+                          {db.cmms.conclusion.dictamen}
+                        </h4>
+                        <p className="text-xs text-gray-700 leading-relaxed max-w-3xl whitespace-pre-wrap font-sans">
+                          {db.cmms.conclusion.text}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* NOTA FIJA CRÍTICA: BRECHAS SUBSANABLES */}
+            <div className="mt-8 border border-[#D4AF37]/30 bg-gradient-to-r from-white to-white/95 rounded-xl p-5 sm:p-6 shadow-lg relative overflow-hidden">
+              <div className="absolute top-0 right-0 w-32 h-32 bg-[#D4AF37]/5 rounded-full blur-2xl"></div>
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 sm:gap-5">
+                <div className="w-12 h-12 rounded-full bg-[#D4AF37]/10 border border-[#D4AF37]/20 flex items-center justify-center shrink-0">
+                  <ShieldAlert className="w-6 h-6 text-[#D4AF37]" />
+                </div>
+                <div className="space-y-1.5 z-10">
+                  <h4 className="text-[11px] sm:text-xs font-bold text-[#1F2937] uppercase tracking-widest flex items-center gap-2">
+                    Auditoría de Brechas Subsanables & Áreas de Oportunidad
+                  </h4>
+                  <p className="text-xs text-gray-600 leading-relaxed max-w-4xl text-justify">{db.gaps}</p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </section>
+        </main>
+      )}
+      
+      {/* MODAL DE CRITERIOS DE EVALUACIÓN */}
+      {showCriteriaModal && (
+        <div 
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-5 animate-fade-in"
+          onClick={() => setShowCriteriaModal(false)}
+        >
+          <div 
+            className="bg-white rounded-2xl shadow-2xl border border-gray-200 max-w-4xl w-full p-5 sm:p-7 relative max-h-[92vh] overflow-y-auto custom-scrollbar"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header del Modal */}
+            <div className="flex items-start justify-between pb-4 border-b border-gray-200">
+              <div>
+                <span className="text-[10px] text-[#D4AF37] font-bold uppercase tracking-widest block">
+                  METODOLOGÍA DE EVALUACIÓN TÉCNICA Y AUDITORÍA
+                </span>
+                <h3 className="text-xl font-bold text-[#1F2937] mt-0.5">
+                  Criterios de Evaluación, Dictamen y Competencias (STAR)
+                </h3>
+                <p className="text-xs text-gray-500 mt-1">
+                  Marco metodológico utilizado para calificar a los candidatos a Administrador en Sitio.
+                </p>
+              </div>
+              <button 
+                onClick={() => setShowCriteriaModal(false)}
+                className="w-8 h-8 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-gray-500 hover:text-gray-800 transition-colors cursor-pointer shrink-0 ml-3"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Pestañas de Navegación dentro del Modal */}
+            <div className="flex items-center gap-1.5 sm:gap-2 border-b border-gray-200 py-3 overflow-x-auto custom-scrollbar">
+              <button
+                onClick={() => setCriteriaTab('competencias')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  criteriaTab === 'competencias'
+                    ? 'bg-[#1F2937] text-white shadow-xs'
+                    : 'bg-gray-100 text-gray-600 hover:text-gray-900 hover:bg-gray-200'
+                }`}
+              >
+                <Target className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <span>Competencias Técnicas (STAR)</span>
+              </button>
+              <button
+                onClick={() => setCriteriaTab('dictamen')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  criteriaTab === 'dictamen'
+                    ? 'bg-[#1F2937] text-white shadow-xs'
+                    : 'bg-gray-100 text-gray-600 hover:text-gray-900 hover:bg-gray-200'
+                }`}
+              >
+                <ShieldAlert className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <span>Dictamen de Viabilidad</span>
+              </button>
+              <button
+                onClick={() => setCriteriaTab('calificacion')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  criteriaTab === 'calificacion'
+                    ? 'bg-[#1F2937] text-white shadow-xs'
+                    : 'bg-gray-100 text-gray-600 hover:text-gray-900 hover:bg-gray-200'
+                }`}
+              >
+                <Award className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <span>Calificación de Alineación</span>
+              </button>
+              <button
+                onClick={() => setCriteriaTab('todos')}
+                className={`px-3 py-1.5 text-xs font-bold rounded-lg transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+                  criteriaTab === 'todos'
+                    ? 'bg-[#1F2937] text-white shadow-xs'
+                    : 'bg-gray-100 text-gray-600 hover:text-gray-900 hover:bg-gray-200'
+                }`}
+              >
+                <Layers className="w-3.5 h-3.5 text-[#D4AF37]" />
+                <span>Ver Metodología Completa</span>
+              </button>
+            </div>
+
+            <div className="mt-5 space-y-7">
+              {/* SECCIÓN 1: EVALUACIÓN POR COMPETENCIAS TÉCNICAS (STAR) */}
+              {(criteriaTab === 'competencias' || criteriaTab === 'todos') && (
+                <div className="space-y-5">
+                  {/* Banner de Origen STAR & Diferenciación Conceptual */}
+                  <div className="bg-blue-50/70 border border-blue-200 rounded-xl p-4 sm:p-5 space-y-3">
+                    <div className="flex items-start gap-3">
+                      <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-sm shrink-0">
+                        ★
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-extrabold uppercase tracking-wider text-blue-900">
+                          Origen de la Evaluación: Entrevista por Competencias STAR
+                        </h4>
+                        <p className="text-xs text-blue-900/90 mt-1 leading-relaxed text-justify">
+                          Esta calificación no se basa en auto-afirmaciones ni impresiones subjetivas. Se extrae de las respuestas conductuales de la <strong>Entrevista por Competencias STAR (Situación, Tarea, Acción, Resultado)</strong> cruzadas con la auditoría documental de su trayectoria: libretas de mar, inspecciones de clase (ABS, DNV, Lloyd’s), certificaciones de astillero y experiencia de navegación costa afuera.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-blue-200/80 bg-white/70 p-3 rounded-lg text-xs text-gray-700 leading-relaxed space-y-1">
+                      <div className="font-bold text-gray-900 flex items-center gap-1.5">
+                        <Scale className="w-3.5 h-3.5 text-[#D4AF37]" />
+                        <span>Diferenciación de los 3 ejes de evaluación:</span>
+                      </div>
+                      <ul className="list-disc list-inside space-y-1 pl-1 text-[11.5px] text-gray-600 text-justify">
+                        <li><strong>Dictamen:</strong> Evalúa el cumplimiento normativo/documental obligatorio y el nivel de riesgo de contratación (Cumple, Brechas, Parcial, No Cumple).</li>
+                        <li><strong>Calificación:</strong> Evalúa el grado de encaje global con el Perfil de Puesto (Alta, Media, Baja).</li>
+                        <li><strong>Evaluación por Competencias (Nivel 1, 2 y 3):</strong> Mide con rigor técnico la autonomía de campo, el tramo de control y la madurez de mando en cada área crítica de la flota naval.</li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  {/* MATRIZ DE PONDERACIÓN (100 PUNTOS) */}
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <div>
+                        <h4 className="text-xs font-extrabold uppercase tracking-wider text-gray-900 flex items-center gap-2">
+                          <span className="w-2 h-2 rounded-full bg-blue-600"></span>
+                          Matriz de Ponderación (100 Puntos Totales)
+                        </h4>
+                        <p className="text-[11px] text-gray-500">
+                          Cada una de las 5 competencias técnicas requeridas se califica sumando estas 4 dimensiones objetivas:
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {METODOLOGIA_COMPETENCIAS_INFO.dimensiones.map((dim, idx) => (
+                        <div key={idx} className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/60 hover:bg-white hover:border-blue-300 transition-all shadow-2xs">
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="text-xs font-bold text-gray-900">{dim.titulo}</span>
+                            <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-200">
+                              {dim.peso} ({dim.puntos} pts)
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-gray-600 leading-relaxed mb-2 text-justify">
+                            {dim.descripcion}
+                          </p>
+                          <div className="space-y-1 pt-2 border-t border-gray-100">
+                            {dim.evidencias.map((ev, i) => (
+                              <div key={i} className="flex items-center gap-1.5 text-[10.5px] text-gray-500">
+                                <span className="text-emerald-600 font-bold">✓</span>
+                                <span>{ev}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* ESCALA DE NIVELES (NIVEL 1, NIVEL 2, NIVEL 3) */}
+                  <div>
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-gray-900 mb-3 flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-blue-600"></span>
+                      Escala de Asignación de Nivel y Criterio de Decisión
+                    </h4>
+
+                    <div className="space-y-3">
+                      {METODOLOGIA_COMPETENCIAS_INFO.niveles.map((lvl, idx) => (
+                        <div key={idx} className="p-4 rounded-xl border border-gray-200 bg-white shadow-2xs space-y-2">
+                          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-2">
+                            <div className="flex items-center gap-2">
+                              <span className={`px-2.5 py-0.5 text-xs font-bold rounded-md border ${lvl.badgeClass}`}>
+                                {lvl.nivel}
+                              </span>
+                              <span className="text-xs font-bold text-gray-900">
+                                {lvl.titulo}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-[11px] font-semibold text-gray-500">
+                                Rango: <strong className="text-gray-800">{lvl.rango}</strong>
+                              </span>
+                              <span className="text-[11px] text-gray-400">•</span>
+                              <span className="text-[11px] font-semibold text-blue-700">
+                                Barra: {lvl.porcentaje}%
+                              </span>
+                            </div>
+                          </div>
+
+                          <p className="text-xs text-gray-700 leading-relaxed text-justify">
+                            {lvl.definicion}
+                          </p>
+
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1 text-[11px]">
+                            <div className="bg-amber-50/60 border border-amber-200/60 rounded-lg p-2.5 text-amber-900 text-justify">
+                              <strong className="block text-[10px] uppercase font-bold text-amber-800 tracking-wider mb-0.5">
+                                ¿Qué hace decir que es {lvl.nivel}?
+                              </strong>
+                              <span>{lvl.criterioDecision}</span>
+                            </div>
+
+                            <div className="bg-blue-50/60 border border-blue-200/60 rounded-lg p-2.5 text-blue-900 text-justify">
+                              <strong className="block text-[10px] uppercase font-bold text-blue-800 tracking-wider mb-0.5">
+                                Ejemplo Práctico en la Flota:
+                              </strong>
+                              <span>{lvl.ejemplo}</span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* SECCIÓN 2: DICTAMEN DE VIABILIDAD */}
+              {(criteriaTab === 'dictamen' || criteriaTab === 'todos') && (
+                <div className="pt-2">
+                  <div className="flex items-center gap-2 mb-2">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#1F2937] bg-gray-100 px-2 py-1 rounded">
+                      DICTAMEN DE VIABILIDAD
+                    </h4>
+                    <p className="text-xs text-gray-600 font-medium">
+                      Evalúa si el candidato cumple los requisitos normativos/críticos del puesto y el nivel de riesgo en su incorporación.
+                    </p>
+                  </div>
+                  <div className="space-y-2 mt-3">
+                    {Object.entries(DICTAMEN_INFO).map(([key, item]) => (
+                      <div key={key} className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/60 flex items-start gap-3">
+                        <span className="text-base shrink-0 leading-none mt-0.5">{item.icon}</span>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-gray-900 block">{key}</span>
+                            <span className={`text-[10px] font-semibold px-2 py-0.2 rounded-full border ${item.badgeClass}`}>
+                              Estado Oficial
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-600 mt-1 leading-relaxed text-justify">{item.description}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* SECCIÓN 3: CALIFICACIÓN DE ALINEACIÓN */}
+              {(criteriaTab === 'calificacion' || criteriaTab === 'todos') && (
+                <div className="pt-2">
+                  <div className="flex items-center gap-2 mb-2">
+                    <h4 className="text-xs font-extrabold uppercase tracking-wider text-[#1F2937] bg-gray-100 px-2 py-1 rounded">
+                      CALIFICACIÓN DE ALINEACIÓN
+                    </h4>
+                    <p className="text-xs text-gray-600 font-medium">
+                      Evalúa el nivel de afinidad cualitativa global del candidato respecto a la cultura, responsabilidades y perfil buscado.
+                    </p>
+                  </div>
+                  <div className="space-y-2 mt-3">
+                    {Object.entries(CALIFICACION_INFO).map(([key, item]) => (
+                      <div key={key} className="p-3.5 rounded-xl border border-gray-200 bg-gray-50/60 flex items-start gap-3">
+                        <span className="text-base shrink-0 leading-none mt-0.5">{item.icon}</span>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-gray-900 block">{key}</span>
+                            <span className={`text-[10px] font-semibold px-2 py-0.2 rounded-full border ${item.badgeClass}`}>
+                              Nivel de Encaje
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-600 mt-1 leading-relaxed text-justify">{item.description}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Footer del Modal */}
+            <div className="mt-6 pt-4 border-t border-gray-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+              <span className="text-[11px] text-gray-500">
+                Auditoría basada en evidencia fáctica • Sistema Prometeo
+              </span>
+              <button
+                onClick={() => setShowCriteriaModal(false)}
+                className="px-4 py-2 bg-[#1F2937] hover:bg-black text-white rounded-lg text-xs font-bold transition-colors cursor-pointer w-full sm:w-auto text-center"
+              >
+                Entendido / Cerrar Guía
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Estilos globales */}
+      <style>{`
+        .custom-scrollbar::-webkit-scrollbar {
+          width: 6px;
+          height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+          background: #f1f5f9;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+          background-color: #cbd5e1;
+          border-radius: 10px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+          background-color: #94a3b8;
+        }
+        
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(5px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
+    </div>
+  );
+}
